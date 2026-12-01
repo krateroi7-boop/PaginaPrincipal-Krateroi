@@ -1,6 +1,7 @@
 import { BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { CreateConsultaDto } from '../common/dto/create-consulta.dto';
 import { CorreoService } from '../correo/correo.service';
 import { ConsultaController } from './consulta.controller';
@@ -77,5 +78,36 @@ describe('ConsultaController', () => {
   it('no envía nada si falta la necesidad', async () => {
     await expect(controlador().crearConsulta(solicitud({ mensaje: undefined }))).rejects.toBeInstanceOf(BadRequestException);
     expect(llamadas).toHaveLength(0);
+  });
+});
+
+describe('CreateConsultaDto', () => {
+  const camposConError = async (extra: Partial<CreateConsultaDto>) =>
+    (await validate(solicitud({ empresa: 'Empresa SpA', ...extra }))).map((e) => e.property);
+
+  it('acepta las opciones nuevas del formulario', async () => {
+    await expect(
+      camposConError({
+        servicios: [
+          'Sitio web o tienda online',
+          'Agente de IA en WhatsApp, Telegram, Instagram o Facebook',
+          'Limpieza de IA: sitio o agente existente',
+          'Consultoría legal digital',
+          'Seguridad de la información (SGSI y NIST)',
+          'Comercio electrónico y consumidor',
+        ],
+        dolores: ['Un chatbot o agente de IA que responde mal', 'No sé si cumplo la ley de datos personales'],
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('sigue aceptando las opciones del formulario anterior', async () => {
+    await expect(
+      camposConError({ servicios: ['Auditoría legal digital', 'Desarrollo web corporativo', 'Ciberseguridad legal'] }),
+    ).resolves.toEqual([]);
+  });
+
+  it('rechaza opciones que no están en el catálogo', async () => {
+    await expect(camposConError({ servicios: ['Algo inventado'], dolores: ['Otro dolor'] })).resolves.toEqual(['servicios', 'dolores']);
   });
 });

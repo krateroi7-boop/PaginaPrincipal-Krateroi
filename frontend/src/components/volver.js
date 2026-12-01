@@ -31,7 +31,7 @@ export function iniciarVolver() {
 
   const guardado = borrador.leer();
   const paso = parseInt(guardado && guardado.paso, 10);
-  if (!guardado || !(paso >= 1 && paso <= 4)) return;
+  if (!guardado || !(paso >= 1 && paso <= 5)) return;
 
   boton.href = '/?solicitud=retomar#contacto';
   boton.textContent = 'Volver a la solicitud';
@@ -42,6 +42,6 @@ export function iniciarVolver() {
 
   if (texto) {
     texto.hidden = false;
-    texto.textContent = `Solicitud: paso ${paso}/4`;
+    texto.textContent = `Solicitud: paso ${paso}/5`;
   }
 }

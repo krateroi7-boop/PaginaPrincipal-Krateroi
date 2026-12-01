@@ -1,0 +1,53 @@
+# Backend en Render (Blueprint): Render > New > Blueprint > este repositorio.
+#
+# Crea el backend, su Redis (Key Value) y su Postgres, todos en la misma
+# región para que se hablen por la red privada. Las URLs de conexión las
+# rellena Render y HUELLA_SECRETO la genera Render: nadie tiene que copiar
+# esos valores. Sólo RESEND_API_KEY y GEMINI_API_KEY se pegan a mano, en el
+# formulario que Render muestra al crear el Blueprint (sync: false).
+#
+# Planes gratuitos: el backend se duerme tras 15 minutos sin visitas y tarda
+# cerca de un minuto en despertar; el Postgres gratuito caduca a los 30 días.
+# Hoy ningún endpoint usa Postgres (database.module.ts), así que el backend
+# sigue funcionando si la base caduca.
+
+services:
+  - type: web
+    name: krateroi-backend
+    runtime: docker
+    rootDir: backend # el Dockerfile y el contexto de build salen de backend/
+    plan: free
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      - key: CORS_ORIGIN
+        value: https://paginaprincipal-krateroii.vercel.app
+      - key: RESEND_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HUELLA_SECRETO
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: krateroi-redis
+          property: connectionString
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krateroi-db
+          property: connectionString
+
+  - type: keyvalue
+    name: krateroi-redis
+    plan: free
+    region: virginia
+    maxmemoryPolicy: noeviction # lo pide BullMQ; y los contadores de límites no deben borrarse solos
+    ipAllowList: [] # sólo red privada
+
+databases:
+  - name: krateroi-db
+    plan: free
+    region: virginia
+    databaseName: krateroi
+    user: krateroi

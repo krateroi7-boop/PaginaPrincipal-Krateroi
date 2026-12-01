@@ -1,17 +1,17 @@
-/* La oferta: las dos auditorías de la portada y la sección de precios.
+/* La oferta: las tarjetas del producto técnico y legal de la portada y la sección de precios.
    Va después de editorial.css y usa sus mismas líneas y esquinas. */
 
-/* Las dos auditorías ocupan el lugar de la vista general. */
-.auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.auditoria { display: flex; flex-direction: column; gap: .9rem; padding: clamp(1.5rem, 3vw, 2.25rem); border: 1px solid #9fb2ce; border-radius: .35rem; background: #fff; color: #12315e; }
-.auditoria h3 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; letter-spacing: -.035em; }
-.auditoria p { flex: 1; margin: 0; max-width: 34rem; color: #536077; font-size: .95rem; line-height: 1.68; }
-.auditoria-link { align-self: flex-start; display: inline-flex; gap: .8rem; margin-top: .4rem; padding-bottom: .3rem; border-bottom: 1px solid currentColor; color: #1f559f; font-weight: 700; text-decoration: none; }
-.auditoria-link:hover { color: #0e305f; }
-.auditoria--legal { border-color: #0d2b69; background: #0d2b69; color: #f5f8ff; }
-.auditoria--legal p { color: #cedbf0; }
-.auditoria--legal .auditoria-link { color: #f5f8ff; }
-.auditoria--legal .auditoria-link:hover { color: #b9d5ff; }
+/* Las tarjetas del producto ocupan el lugar de la vista general. */
+.pilares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.pilar { display: flex; flex-direction: column; gap: .9rem; padding: clamp(1.5rem, 3vw, 2.25rem); border: 1px solid #9fb2ce; border-radius: .35rem; background: #fff; color: #12315e; }
+.pilar h3 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; letter-spacing: -.035em; }
+.pilar p { flex: 1; margin: 0; max-width: 34rem; color: #536077; font-size: .95rem; line-height: 1.68; }
+.pilar-link { align-self: flex-start; display: inline-flex; gap: .8rem; margin-top: .4rem; padding-bottom: .3rem; border-bottom: 1px solid currentColor; color: #1f559f; font-weight: 700; text-decoration: none; }
+.pilar-link:hover { color: #0e305f; }
+.pilar--legal { border-color: #0d2b69; background: #0d2b69; color: #f5f8ff; }
+.pilar--legal p { color: #cedbf0; }
+.pilar--legal .pilar-link { color: #f5f8ff; }
+.pilar--legal .pilar-link:hover { color: #b9d5ff; }
 
 @media (min-width: 1000px) { .legal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -45,7 +45,7 @@
   .precio-inicial { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
-  .auditorias { grid-template-columns: 1fr; }
+  .pilares { grid-template-columns: 1fr; }
   .precios-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .precios-tabla, .precios-tabla tbody, .precios-tabla caption { display: block; }
   .precios-tabla tbody tr { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; padding-block: 1rem; }

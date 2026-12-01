@@ -101,12 +101,66 @@ async function pedir(ruta, cuerpo, { timeout, intentos = 1, porDefecto }) {
 
 /** Solicitud del formulario por etapas. El backend valida los datos
     y la entrega por correo con el informe PDF. */
-const SERVICIOS_LEGALES = new Map([
-  ['Protección de datos personales', 'Protección de datos'],
-  ['Ciberseguridad legal', 'Ciberseguridad legal'],
-  ['Auditoría legal digital', 'Auditoría legal digital'],
-  ['Contratos tecnológicos e IA', 'Contratos tecnológicos e IA'],
+
+/* Lo que acepta el backend publicado antes de las opciones de noviembre
+   de 2026 (sitios, agentes en mensajería, CRM/ERP, limpieza de IA...).
+   Si este sitio queda en línea antes que el backend nuevo, el backend
+   responde 400 a esas opciones; un 400 de validación no registra la
+   solicitud, así que se reintenta con ellas escritas dentro del mensaje,
+   que es texto libre. Con los dos al día, este respaldo no se usa. */
+const SERVICIOS_ANTERIORES = new Set([
+  'Diagnóstico inicial',
+  'Automatización de procesos',
+  'Bases de datos e integraciones',
+  'IA multiagente e integración',
+  'Capacitación en IA y herramientas',
+  'Datos, reportes y alertas',
+  'Mantenimiento y acompañamiento',
+  'Protección de datos personales',
+  'Contratos tecnológicos e IA',
+  'Todavía no lo sé',
 ]);
+const DOLORES_ANTERIORES = new Set([
+  'Copiar datos a mano entre sistemas',
+  'Tareas que se repiten cada día o cada semana',
+  'Seguimientos que dependen de que alguien se acuerde',
+  'Reportes que se arman a mano cada mes',
+  'Las mismas preguntas respondidas una y otra vez',
+  'Documentos que hay que revisar uno por uno',
+  'Sistemas que no se hablan entre sí',
+  'Información que existe, pero cuesta reunirla',
+  'Errores y reprocesos por trabajo manual',
+  'Respuestas a clientes que demoran demasiado',
+  'Un proceso que solo una persona sabe hacer',
+  'Planillas que crecieron más de la cuenta',
+]);
+
+function comoTexto(datos) {
+  const servicios = datos.servicios.filter((s) => !SERVICIOS_ANTERIORES.has(s));
+  const dolores = datos.dolores.filter((d) => !DOLORES_ANTERIORES.has(d));
+  if (!servicios.length && !dolores.length) return null;
+
+  const notas = [
+    servicios.length && `Servicios marcados: ${servicios.join('; ')}.`,
+    dolores.length && `También marcó: ${dolores.join('; ')}.`,
+  ].filter(Boolean);
+  const mensaje = [datos.mensaje, ...notas].filter(Boolean).join('\n\n');
+  if (mensaje.length > 2000) {
+    throw fallo('Tu mensaje es demasiado largo para enviarlo. Acórtalo un poco e intenta de nuevo.', 400);
+  }
+
+  const reintento = {
+    ...datos,
+    servicios: datos.servicios.filter((s) => SERVICIOS_ANTERIORES.has(s)),
+    dolores: datos.dolores.filter((d) => DOLORES_ANTERIORES.has(d)),
+    mensaje,
+  };
+  /* El backend pide al menos un servicio, marcado o escrito. */
+  if (!reintento.servicios.length && !reintento.servicioOtro) {
+    reintento.servicioOtro = 'Detalle en el mensaje';
+  }
+  return reintento;
+}
 
 export async function enviarConsulta(datos) {
   const opciones = {
@@ -116,23 +170,10 @@ export async function enviarConsulta(datos) {
   try {
     return await pedir('/api/consulta', datos, opciones);
   } catch (err) {
-    // El backend anterior aun no tiene las cuatro opciones legales en
-    // su catalogo. Un 400 de validacion no registra la solicitud, asi
-    // que se puede reintentar con esas opciones como texto libre.
-    const legales = datos.servicios.filter((s) => SERVICIOS_LEGALES.has(s));
-    if (err.status !== 400 || !legales.length || !/servicios/i.test(err.message)) throw err;
-    const servicioOtro = [
-      ...legales.map((s) => SERVICIOS_LEGALES.get(s)),
-      datos.servicioOtro,
-    ].filter(Boolean).join(', ');
-    if (servicioOtro.length > 120) {
-      throw fallo('La lista de servicios es demasiado larga para enviarla. Acorta el campo "Otra cosa".', 400);
-    }
-    return pedir('/api/consulta', {
-      ...datos,
-      servicios: datos.servicios.filter((s) => !SERVICIOS_LEGALES.has(s)),
-      servicioOtro,
-    }, opciones);
+    if (err.status !== 400 || !/servicios|dolores/i.test(err.message)) throw err;
+    const reintento = comoTexto(datos);
+    if (!reintento) throw err;
+    return pedir('/api/consulta', reintento, opciones);
   }
 }
 

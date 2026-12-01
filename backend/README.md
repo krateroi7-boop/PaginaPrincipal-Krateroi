@@ -31,6 +31,7 @@ para no correr con credenciales a medias.
 | `RESEND_API_KEY` | Clave de Resend, por donde salen los correos de las solicitudes. La cuenta de Resend debe estar creada con el correo de `CORREO_DESTINO` |
 | `CORREO_DESTINO` / `CORREO_REMITENTE` | Destino (default `krateroi7@gmail.com`) y remitente (default `Krateroi <onboarding@resend.dev>`) |
 | `GEMINI_API_KEY` | Clave del asistente (Google AI Studio) |
+| `HUELLA_SECRETO` | Clave del HMAC con que se reconoce a cada visitante en los límites de uso (mínimo 32 caracteres). Opcional: sin ella se usa una clave temporal y los contadores vuelven a cero en cada arranque |
 | `REDIS_HOST` / `REDIS_PORT` | Conexión de BullMQ (`docker-compose.yml`) |
 | `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Conexión de TypeORM (`docker-compose.yml`) |
 
@@ -46,8 +47,11 @@ literales dentro del paquete que descarga el visitante.
 | `GET /api/health` | Estado del proceso y de Postgres y Redis. La usa la sonda de Docker y sirve para un monitor externo | sin cupo |
 
 Sobre los dos primeros corre además el límite global de 30 peticiones por
-minuto. `/api/health` queda fuera a propósito: la sonda pregunta cada quince
-segundos y se comería el cupo del visitante.
+minuto, y cada uno tiene un tope diario y una espera mínima entre envíos por
+visitante. Esos límites los lleva sólo el backend: el navegador no guarda
+contadores. Al pasarse, responde 429 con un mensaje en español que el sitio
+muestra tal cual. `/api/health` queda fuera de los tres a propósito: la sonda
+pregunta cada quince segundos y se comería el cupo del visitante.
 
 `/api/health` responde 200 aunque Postgres o Redis estén caídos, y el estado de
 cada uno va en el cuerpo. Es deliberado: hoy ningún endpoint del sitio depende
@@ -77,7 +81,7 @@ Una carpeta por responsabilidad, con el módulo de Nest que la registra.
 | `src/ai/ai.module.ts` | Registra y exporta el servicio del modelo |
 | `src/queues/queues.module.ts` | Conexión BullMQ/Redis lista, sin colas registradas todavía |
 | `src/database/database.module.ts` | Conexión TypeORM/Postgres en segundo plano, sin entities todavía |
-| `src/common/catalogos.ts` | Las opciones cerradas del formulario y los helpers que filtran contra ellas |
+| `src/common/catalogos.ts` | Las opciones cerradas del formulario, contra las que valida el DTO |
 | `src/common/config/validation.schema.ts` | Esquema Joi de las variables de entorno. Es lo que hace fallar el arranque |
 | `src/common/dto/create-consulta.dto.ts` | La solicitud por etapas: campos, catálogos y las dos reglas que cruzan pasos |
 | `src/common/dto/chat.dto.ts` | La conversación: roles, ventana de doce turnos y el turno nuevo que pasa por el filtro |
@@ -93,11 +97,14 @@ Una carpeta por responsabilidad, con el módulo de Nest que la registra.
 | `tsconfig.json` / `tsconfig.build.json` | TypeScript: el segundo excluye tests y `dist` del build |
 | `eslint.config.mjs` / `.prettierrc` | Estilo del código |
 
-`catalogos.ts` tiene exactamente las opciones que ofrece la solicitud por
-etapas del sitio. El DTO valida contra ellas y el correo de la solicitud las usa
-sin repetirlas: si el formulario suma una opción, se agrega en un solo lugar.
-Lo que no calce se descarta en silencio — no es un error del visitante, es un
-cliente manipulado.
+`catalogos.ts` tiene las opciones que ofrece la solicitud por etapas del sitio.
+El DTO valida contra ellas: si el formulario suma una opción, en el backend se
+agrega sólo aquí. Un valor que no
+esté en la lista se rechaza con 400. Al final de `SERVICIOS` hay un bloque con
+los nombres anteriores al cambio de noviembre de 2026, para que una página
+abierta antes del despliegue no reciba un 400; se puede borrar cuando el sitio
+nuevo lleve unos días en línea. Si se agrega una opción, desplegar primero el
+backend y después el sitio.
 
 La conexión a Postgres (`database/database.module.ts`) se dispara en segundo
 plano al arrancar: si Postgres no está corriendo, el backend igual levanta
@@ -135,7 +142,10 @@ Están comentadas en `ai/gemini.service.ts` para no volver a descubrirlas:
   tabla de arriba. El contador vive en Redis y no en la memoria del proceso, así
   que sobrevive a un redespliegue —antes cada reinicio devolvía el cupo a cero,
   justo lo que le sirve a quien está abusando— y sería el mismo para varias
-  instancias del backend.
+  instancias del backend. Al visitante se lo reconoce por un HMAC-SHA256 con
+  `HUELLA_SECRETO` de su IP (y de su navegador, en los topes diario y de
+  espera), que la librería vuelve a pasar por SHA-256 al armar la clave: en
+  Redis sólo queda un doble hash, nunca la IP (`src/common/limites.ts`).
 - **`trust proxy`**: en producción el backend recibe a nginx, no al visitante.
   Sin esa línea el límite por IP agrupaba a todo el sitio en un solo contador.
   Ver la sección de despliegue del README raíz.

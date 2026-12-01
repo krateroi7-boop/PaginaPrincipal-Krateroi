@@ -24,24 +24,10 @@
 
 import { $, $$, sinMovimiento } from './ui-helpers.js';
 import { revisar, correoValido, telefonoValido, protegerCampo } from '../lib/texto.js';
-import { limites } from '../state/store.js';
 import { borrador } from '../state/borrador.js';
 import { enviarConsulta } from '../services/api.js';
 import { enlaceWhatsapp } from './contacto.js';
 import { crearInformePDF, descargarInforme } from '../lib/informe-pdf.js';
-
-/* Cupo del formulario. Una solicitud de diagnóstico se manda una
-   vez; varias seguidas desde el mismo equipo son un error o un
-   script. La espera corta frena el doble clic. */
-const CUPO = {
-  sesion: 3,
-  dia: 5,
-  espera: 30000,
-  mensajeSesion:
-    'Ya enviaste tu solicitud. Te respondemos a la brevedad; si es urgente, escríbenos por WhatsApp.',
-  mensajeDia:
-    'Recibimos varias solicitudes tuyas hoy. Te contactamos nosotros, o escríbenos por WhatsApp.',
-};
 
 const PASOS = 5;
 
@@ -769,13 +755,6 @@ export function iniciarSolicitud() {
       return;
     }
 
-    const cupo = limites.consultar('contacto', CUPO);
-    if (!cupo.ok) {
-      estado.className = 'form-status err';
-      estado.textContent = cupo.motivo;
-      return;
-    }
-
     const btnSubmit = $('button[type="submit"]', botonesFinales);
     const textoOriginal = btnSubmit ? btnSubmit.textContent : 'Enviar';
     if (btnSubmit) {
@@ -789,7 +768,6 @@ export function iniciarSolicitud() {
     try {
       const datos = datosSolicitud();
       await enviarConsulta(datos);
-      limites.anotar('contacto');
       try {
         ultimoInforme = await crearInformePDF(datosInforme());
         descargarInforme(ultimoInforme);
@@ -802,9 +780,7 @@ export function iniciarSolicitud() {
       estado.className = 'form-status err';
 
       if (err.status === 429) {
-        /* El backend ya no acepta más desde esta IP: anotarlo acá
-           evita que el navegador siga insistiendo. */
-        limites.anotar('contacto');
+        /* El backend lleva el cupo y dice cuál se alcanzó. */
         estado.textContent = err.message;
       } else if (!err.status || err.status >= 500) {
         /* Si la API o el correo fallan, la solicitud no se marca como

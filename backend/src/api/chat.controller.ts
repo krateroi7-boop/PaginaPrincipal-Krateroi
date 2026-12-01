@@ -4,6 +4,7 @@ import { validateOrReject } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ChatDto, UltimoMensajeDto } from '../common/dto/chat.dto';
 import { GeminiService } from '../ai/gemini.service';
+import { DIA, HORA } from '../common/limites';
 
 // Reemplaza la llamada directa a Gemini que hacía el navegador con la
 // clave a la vista. El frontend manda el historial y recibe el texto.
@@ -12,10 +13,15 @@ export class ChatController {
   constructor(private readonly gemini: GeminiService) {}
 
   // Treinta por hora y por IP: una conversación de diagnóstico se
-  // resuelve en pocos turnos, el resto es abuso o un bucle.
+  // resuelve en pocos turnos, el resto es abuso o un bucle. Sesenta al
+  // día por visitante y uno cada 2 s.
   @Post('chat')
   @HttpCode(200)
-  @Throttle({ default: { limit: 30, ttl: 3_600_000 } })
+  @Throttle({
+    default: { limit: 30, ttl: HORA },
+    dia: { limit: 60, ttl: DIA },
+    espera: { limit: 1, ttl: 2_000 },
+  })
   async conversar(@Body() dto: ChatDto): Promise<{ reply: string }> {
     const ultimo = dto.messages[dto.messages.length - 1];
 

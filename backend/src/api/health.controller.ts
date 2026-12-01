@@ -38,7 +38,7 @@ export class HealthController {
   ) {}
 
   @Get('health')
-  @SkipThrottle()
+  @SkipThrottle({ default: true, dia: true, espera: true })
   async estado(): Promise<Estado> {
     const redis = await this.redis
       .ping()

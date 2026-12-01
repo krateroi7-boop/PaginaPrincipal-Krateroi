@@ -55,7 +55,7 @@ sueltas).
 
 | Archivo | Contenido |
 |---|---|
-| `index.html` | Portada completa: nosotros, problemas, soluciones, metodología, diagnóstico, condiciones, mantenimiento, equipo, contacto y preguntas frecuentes. Incluye el panel de la solicitud por etapas |
+| `index.html` | Portada completa, en este orden: inicio, un solo producto (`#servicios`), nosotros, problemas, digital técnico y TI (`#soluciones`), respaldo legal, limpieza de IA, cómo trabajamos, precios, condiciones, contacto y preguntas frecuentes. Incluye el panel de la solicitud por etapas. Los enlaces del menú siguen ese orden porque el resaltado de la sección activa depende de él |
 | `terminos.html` | Términos del servicio, 18 secciones con índice lateral |
 
 Las dos son entradas de Vite (`vite.config.js`) y traen todo el marcado
@@ -69,12 +69,17 @@ escrito: la página se lee completa aunque el JavaScript no cargue.
 | `src/components/navegacion.js` | Tema, avance de lectura, volver arriba, menú móvil, revelado al desplazar, cifras que cuentan, pestañas y acordeón |
 | `src/components/contacto.js` | Reparte WhatsApp, correo y equipo sobre los marcadores del marcado |
 | `src/components/solicitud.js` | La solicitud por etapas: navegación entre pasos, validación, resumen, envío y vías alternativas |
-| `src/components/chat-widget.js` | El asistente: marcado, conversación, cupo y errores |
+| `src/components/chat-widget.js` | El asistente: marcado, conversación y errores (el cupo lo lleva el backend) |
+| `src/components/slider.js` | Flechas, puntos y contador de los carruseles de "Digital, técnico y TI" y "Respaldo legal" |
+| `src/components/volver.js` | Vuelta desde Términos al formulario, en la misma ventana |
 | `src/components/ui-helpers.js` | Selectores, preferencia de movimiento y las rarezas del DOM con las que este sitio ya tropezó |
 | `src/lib/texto.js` | El filtro de entrada: qué se acepta escribir, pegar y soltar |
+| `src/lib/chat-guiado.js` | Respuesta local del asistente cuando la API no está disponible |
+| `src/lib/informe-pdf.js` | El PDF que se descarga al terminar la solicitud (usa `pdf-lib`) |
 | `src/services/api.js` | Las dos llamadas al backend, con sus tiempos de espera y reintentos |
 | `src/services/websocket.js` | Reservado para el día que el chat pase por colas. Documentado, sin lógica |
-| `src/state/store.js` | Cupo por sesión y por día con huella del dispositivo, e historial de la conversación |
+| `src/state/store.js` | Historial de la conversación con el asistente |
+| `src/state/borrador.js` | Lo escrito en la solicitud, para no perderlo si se cierra el panel |
 
 ### Estilos
 
@@ -84,10 +89,32 @@ escrito: la página se lee completa aunque el JavaScript no cargue.
 | `src/styles/styles.css` | Estructura y estilos base del sitio. Enlazado desde el HTML |
 | `src/styles/remake.css` | Capa visual de KrateroiRemake: fondo azul, tarjetas translúcidas, portada y tipografía Inter local |
 | `src/styles/editorial.css` | Composición de portada, servicios y metodología; cargada sólo en la página principal |
+| `src/styles/oferta.css` | Tarjetas del producto técnico y legal y tabla de trabajos pequeños; sólo en la página principal |
+| `src/styles/estructura.css` | Barra, portada, carruseles, precios, limpieza de IA, solicitud y pie. Va última en la página principal y gana sobre las anteriores |
+| `src/styles/terms.css` | Superficie de lectura de `terminos.html`; va última en esa página |
 | `src/styles/chat.css` | Sólo el widget. Lo importa `chat-widget.js`, que es quien lo monta |
 
 Las hojas de variables, estructura y diseño se cargan con `<link>`: así el sitio
-se ve aunque el módulo falle. La hoja del chat viaja con su componente.
+se ve aunque el módulo falle. La hoja del chat viaja con su componente. El orden
+de la página principal es variables → styles → remake → editorial → oferta →
+estructura; el de Términos, variables → styles → remake → terms.
+
+`styles.css`, `remake.css` y `editorial.css` todavía traen reglas de diseños
+anteriores que ya no tienen marcado (`.flow`, `.duo`, `.schedule`, `.social`,
+entre otras). No rompen nada; se pueden borrar en una limpieza aparte.
+
+### Contenido, precios y buscadores (`seo/`)
+
+| Archivo | Contenido |
+|---|---|
+| `seo/precios.js` | Única fuente de los precios: valores "desde" en UF por servicio, mantenimiento mensual por tamaño y trabajos pequeños, todo en UF |
+| `seo/contenido.js` | Título, definición de la empresa, temas, resumen y preguntas frecuentes |
+| `seo/plugin.js` | Plugin de Vite: arma con esos dos archivos la tabla de precios, las preguntas, el JSON-LD, `robots.txt`, `sitemap.xml` y `llms.txt` |
+| `seo/indexnow.mjs` | `npm run indexnow`: avisa a Bing y compañía después de desplegar |
+
+Para cambiar un precio o una pregunta se edita `seo/`, no `index.html`: el HTML
+sólo tiene los marcadores (`<!-- precios -->`, `<!-- preguntas -->`) que el
+plugin reemplaza en el build.
 
 ### Otros
 
@@ -95,9 +122,13 @@ se ve aunque el módulo falle. La hoja del chat viaja con su componente.
 |---|---|
 | `vite.config.js` | Build multi-página (`index.html` + `terminos.html`) |
 | `.env.example` | Plantilla de variables `VITE_`, con una nota de qué **no** va ahí |
-| `public/assets/images/Krateroi.jpeg` | Logotipo anterior conservado como respaldo |
-| `public/assets/images/krateroi-logo.png` | Logo horizontal de KrateroiRemake, usado en cabecera y pie |
-| `public/assets/images/krateroi-icon.png` | Logo cuadrado de KrateroiRemake, usado como favicon y en el asistente |
+| `public/assets/images/Krateroi.jpeg` | Logotipo anterior conservado como respaldo; ninguna página lo usa |
+| `public/assets/images/krateroi-logo-h.png` / `-v.png` | Logos blancos de la barra (horizontal) y del pie (apilado) de la página principal |
+| `public/assets/images/krateroi-logo.png` | Logo horizontal anterior; lo usa todavía `terminos.html` |
+| `public/assets/images/krateroi-icon.png` | Logo cuadrado, usado como favicon y en el asistente |
+| `public/assets/images/krateroi-icon-512.png` | Logo de la organización en el JSON-LD |
+| `public/assets/images/hero-fondo(-movil).webp/.jpg` | Fondo de la portada, en escritorio y móvil |
+| `public/assets/images/og-krateroi.jpg` | Imagen al compartir el enlace (Open Graph). Al cambiarla, subir el `?v=` en `index.html` |
 
 Cada componente comprueba que sus elementos existan antes de engancharse, así
 que el mismo `main.js` sirve para las dos páginas. `main.js` los arranca uno
@@ -114,8 +145,10 @@ nuestro backend:
 | Turno del asistente | `POST /api/chat` | 45 s, dos intentos |
 
 El formulario no se reintenta a propósito: repetir la petición podría dejar dos
-avisos iguales si el primero llegó y se perdió la respuesta. El chat sí, porque
-repetirlo no tiene más efecto que gastar cupo.
+avisos iguales si el primero llegó y se perdió la respuesta. La única excepción
+es un 400 por servicios o problemas que el backend todavía no conoce: ese envío
+no llegó, así que se repite una vez con esas opciones escritas en el mensaje.
+El chat sí se reintenta, porque repetirlo no tiene más efecto que gastar cupo.
 
 Vite escribe las variables `VITE_` literales dentro del paquete que descarga el
 visitante: ahí sólo van los datos de contacto, que son públicos por definición.
@@ -132,10 +165,10 @@ se salta desde la consola. Las mismas reglas están en
 `backend/src/common/validation/texto-natural.validator.ts`, que es la que
 decide. **Si cambias una, cambia la otra.**
 
-`state/store.js` lleva además un cupo por sesión y por día atado a una huella
-del dispositivo. No identifica a nadie: distingue un navegador de otro para que
-un mismo equipo no dispare cientos de consultas. El límite que de verdad
-contiene un abuso es el de IP, y ese está en el backend.
+Los límites de uso no viven en el navegador: los lleva el backend, que responde
+429 con el motivo, y el sitio lo muestra tal cual. El borrador de la solicitud
+(`state/borrador.js`) guarda sólo las respuestas sobre la necesidad, nunca el
+nombre, la empresa, el correo ni el teléfono.
 
 Los mensajes se pintan siempre con `textContent`. Ni lo que escribe el
 visitante ni lo que responde el modelo pasan por `innerHTML`.

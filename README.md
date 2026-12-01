@@ -70,11 +70,20 @@ Están acordadas con el cliente. No revertirlas sin que las levante:
 - **Sin logotipo ni nombre de marca visible.** Donde iría el logo hay casillas de
   reserva punteadas con un aspa, como en cualquier wireframe.
 - **Sin trabajos anteriores, sin testimonios ni clientes inventados.** Los
-  precios sí se publican desde octubre de 2026. Desde noviembre de 2026 los
-  servicios en UF se muestran sólo como un rango por grupo, nunca el valor
-  de cada servicio; los trabajos pequeños van en pesos con su valor. La
-  auditoría inicial no se paga al pedirla: su valor se cobra junto con el
-  proyecto si el trabajo se concreta.
+  precios sí se publican desde octubre de 2026: cada servicio con su valor
+  "desde" en UF, el mantenimiento mensual en rangos según el tamaño del
+  sitio y los trabajos pequeños, todo en UF. La consultoría inicial no se paga
+  al pedirla: su valor se cobra junto con el proyecto si el trabajo se
+  concreta.
+- **Técnico y legal, un solo producto.** Desde noviembre de 2026 el sitio
+  presenta lo digital, técnico y TI (sitios, software, CRM, ERP, apps,
+  agentes de IA en mensajería, limpieza de IA) y lo legal (Ley 21.719 y su
+  RAT, SGSI según ISO/IEC 27001, marcos NIST, consumidor, contratos) como una
+  sola entrega. Desde diciembre de 2026 el sitio no ofrece ni nombra
+  "ciberseguridad": habla de seguridad de la información.
+- **Visible para buscadores y asistentes de IA.** Preguntas frecuentes,
+  catálogo y FAQPage en JSON-LD, `robots.txt` con los rastreadores de IA y
+  `/llms.txt` salen de `frontend/seo/` (`precios.js`, `contenido.js`).
 - **Sólo lo estratégico.** La página explica qué se hace y para qué, pero no
   publica el método operativo de Krateroi (pasos internos, herramientas,
   entregables detallados).
@@ -215,16 +224,16 @@ Las reglas viven dos veces a propósito:
 
 ### Límite de uso
 
-Ambos canales tienen cupo por sesión y por día en el navegador, con una espera
-mínima entre envíos, más el límite por IP del backend. Los valores están en
-`frontend/src/components/` (cada componente define el suyo) y en los
-controladores de `backend/src/api/`; no se publican acá, porque saber dónde está
-el corte es justo lo que hace falta para quedarse por debajo.
+Ambos canales tienen un tope por hora, un tope diario y una espera mínima entre
+envíos, y los lleva sólo el backend: el navegador no guarda contadores ni
+huellas. Los valores están en los controladores de `backend/src/api/`; no se
+publican acá, porque saber dónde está el corte es justo lo que hace falta para
+quedarse por debajo.
 
-El cupo del navegador se ata a una huella derivada de señales del navegador. No
-identifica a nadie: sólo distingue un equipo de otro. Se borra limpiando el
-almacenamiento, y por eso el que de verdad contiene un abuso es el del backend,
-que sí ve la dirección real.
+Al visitante se lo reconoce con un HMAC-SHA256 de su IP y su navegador, con una
+clave que vive sólo en el backend (`HUELLA_SECRETO`), y la librería del límite
+vuelve a pasarlo por SHA-256: lo guardado es un doble hash y la IP no queda en
+ninguna parte. Ver `backend/src/common/limites.ts`.
 
 ## Asistente conversacional
 
@@ -252,11 +261,12 @@ reserva. Se reparten al cargar desde variables de entorno.
 |---|---|
 | WhatsApp y correo | `frontend/.env.local` (`VITE_WHATSAPP`, `VITE_WHATSAPP_VISIBLE`, `VITE_CORREO`) |
 | Ruta del backend | `frontend/.env.local` (`VITE_API_BASE_URL`) |
-| Redes sociales | Dos sitios: el bloque `.social` de la sección de contacto y la columna `.social-rail` al final del `<body>`, en ambas páginas. Los `href="#contacto"` son marcadores |
+| Redes sociales | Hoy ninguna página las enlaza. Las reglas `.social` y `.social-rail` siguen en `styles.css` por si vuelven |
 | Razón social y datos tributarios | `terminos.html`, secciones 01 y 18 |
 | Claves de Resend (correo) y del asistente | `backend/.env` — nunca en el frontend |
 | Dominio permitido por CORS | `backend/.env` (`CORS_ORIGIN`) |
 | Precios y plazos | `frontend/seo/precios.js` — la tabla y los datos estructurados salen de ahí |
+| Preguntas frecuentes, título y definición de la empresa | `frontend/seo/contenido.js` — la sección `#preguntas`, el FAQPage y `llms.txt` salen de ahí |
 | Verificación de buscadores | Variables del proyecto en Vercel: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` |
 
 Las variables `VITE_` no son un escondite: Vite las escribe literales en el
@@ -274,9 +284,16 @@ El plugin `frontend/seo/plugin.js` hace en cada build lo que Vite no hace solo:
   de Docker no la recibe y usa la de Vercel, que es justo lo que se quiere: una
   sola dirección canónica.
 - Genera la tabla de `#precios` y el catálogo de servicios en JSON-LD desde
-  `seo/precios.js`. Los montos en UF van con el código ISO `CLF`.
+  `seo/precios.js`. Los montos en UF van con el código ISO `CLF`; el
+  mantenimiento, como precio mensual.
+- Genera la sección `#preguntas` y el bloque FAQPage desde
+  `seo/contenido.js`, así la respuesta que ve una persona y la que lee un
+  buscador son la misma. De ahí salen también el título y la descripción.
 - Agrega `google-site-verification` y `msvalidate.01` si sus variables existen.
-- Publica `robots.txt`, `sitemap.xml` y la clave de IndexNow en la raíz.
+- Publica `robots.txt` (con permiso explícito para los rastreadores de
+  ChatGPT, Claude, Perplexity, Gemini y otros asistentes), `sitemap.xml`,
+  `llms.txt` (resumen del sitio para asistentes de IA) y la clave de IndexNow
+  en la raíz.
 
 Para que el sitio aparezca en Google hay que darlo de alta una vez en
 [Search Console](https://search.google.com/search-console): propiedad de
@@ -300,6 +317,19 @@ En un equipo nuevo, antes: `npx vercel@50 login` y
 `npx vercel@50 link --project paginaprincipal-krateroii` (crea `.vercel/`, que
 git ignora). Las variables de entorno (`VITE_API_BASE_URL` y, cuando exista,
 `GOOGLE_SITE_VERIFICATION`) se leen del proyecto en Vercel, no de la carpeta.
+
+## Backend en Render
+
+`render.yaml` describe el backend, su Redis (Key Value) y su Postgres, en
+planes gratuitos y en la misma región. Se crea desde Render con **New >
+Blueprint** sobre este repositorio: Render rellena `REDIS_URL` y
+`DATABASE_URL`, genera `HUELLA_SECRETO` y sólo pide pegar `RESEND_API_KEY` y
+`GEMINI_API_KEY`. Después, la URL `https://….onrender.com` del servicio va en
+`VITE_API_BASE_URL` del proyecto en Vercel, y se vuelve a desplegar el sitio.
+
+El plan gratuito duerme el backend tras 15 minutos sin visitas (despierta en
+cerca de un minuto) y el Postgres gratuito caduca a los 30 días; hoy ningún
+endpoint lo usa, así que el backend sigue en pie si caduca.
 
 ## Despliegue en VPS con Docker
 

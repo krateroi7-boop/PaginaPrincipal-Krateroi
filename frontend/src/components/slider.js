@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   Slides de "Apoyo digital y técnico" y "Apoyo legal".
+   Slides de "Digital, técnico y TI" y "Respaldo legal".
 
    El carril es un contenedor con scroll-snap: sin JavaScript se
    desliza con el dedo o la rueda y se lee completo. Este módulo sólo

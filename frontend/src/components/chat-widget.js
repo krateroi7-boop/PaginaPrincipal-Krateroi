@@ -11,31 +11,18 @@
    del navegador con la clave de Gemini a la vista. Ahora se manda a
    POST /api/chat y el backend es el único que conoce la clave, arma
    la instrucción de sistema y reintenta los 500 del proveedor. Acá
-   quedó lo que le corresponde al cliente: filtrar la entrada, llevar
-   el cupo, guardar el historial y pintar.
+   quedó lo que le corresponde al cliente: filtrar la entrada, guardar
+   el historial y pintar. El cupo de mensajes lo lleva el backend.
    ------------------------------------------------------------- */
 
 import { $, ocultarSvg, enviarFormulario } from './ui-helpers.js';
 import { revisar, protegerCampo } from '../lib/texto.js';
-import { limites, historial } from '../state/store.js';
+import { historial } from '../state/store.js';
 import { enviarMensajeChat } from '../services/api.js';
 import { responderGuiado } from '../lib/chat-guiado.js';
 import '../styles/chat.css';
 
 const MAX_CARACTERES = 1200;
-
-/* Cupo del asistente. Una conversación de diagnóstico se resuelve en
-   pocos turnos; el resto es la conversación con el equipo. El tope
-   por IP lo pone el backend, que sí ve la dirección real. */
-const CUPO = {
-  sesion: 15,
-  dia: 40,
-  espera: 2000,
-  mensajeSesion:
-    'Llegaste al límite de mensajes de esta sesión. Cuéntanos el caso por el formulario y lo revisa una persona.',
-  mensajeDia:
-    'Ya usaste el asistente bastante por hoy. Escríbenos por el formulario o por WhatsApp y seguimos por ahí.',
-};
 
 const SALUDO =
   'Hola. Soy el asistente de Krateroi. Cuéntame qué necesitas resolver en el área digital, técnica o legal.';
@@ -263,11 +250,6 @@ export function iniciarChat() {
       return;
     }
 
-    const cupo = limites.consultar('chat', CUPO);
-    if (!cupo.ok) {
-      mostrarError(cupo.motivo);
-      return;
-    }
     quitarError();
     quitarEjemplos();
     historial.agregar('user', texto);
@@ -278,18 +260,17 @@ export function iniciarChat() {
     try {
       const respuesta = await enviarMensajeChat(historial.recientes());
       ocupado(false);
-      limites.anotar('chat');
       historial.agregar('assistant', respuesta);
       pintar('assistant', respuesta);
     } catch (err) {
       console.error('Error en el asistente:', err);
       ocupado(false);
-      if (err.status === 400 || err.status === 422) {
+      /* 429: el backend dice qué cupo se alcanzó y qué hacer. */
+      if (err.status === 400 || err.status === 422 || err.status === 429) {
         mostrarError(err.message || 'No se pudo procesar el mensaje.');
         return;
       }
       const respuesta = responderGuiado(texto);
-      limites.anotar('chat');
       historial.agregar('assistant', respuesta);
       pintar('assistant', respuesta);
     }

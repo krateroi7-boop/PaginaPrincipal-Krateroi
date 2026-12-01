@@ -1,5 +1,5 @@
 /* Estructura de la portada: barra superior centrada, portada con imagen
-   de fondo, slides para el apoyo digital y legal, pie con el logo al
+   de fondo, slides para lo digital y técnico (TI) y lo legal, pie con el logo al
    centro y texto centrado en todo el recorrido. Va al final de la
    cascada, después de oferta.css. */
 
@@ -331,11 +331,20 @@ footer .brand-pie .brand-logo { width: auto; height: clamp(4rem, 9vw, 5.25rem); 
   align-items: center;
   text-align: center;
 }
-.section-head .lead { margin-inline: auto; }
+.section-head .lead { margin-inline: auto; text-wrap: pretty; }
 
-.auditoria { align-items: center; text-align: center; }
-.auditoria p { margin-inline: auto; }
-.auditoria-link { align-self: center; }
+.pilar { align-items: center; text-align: center; }
+.pilar p { margin-inline: auto; }
+.pilar-link { align-self: center; }
+.pilar-etiqueta { font: 700 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #24529c; }
+.pilar--legal .pilar-etiqueta { color: #93c5fd; }
+.core-services .section-head + .pilares { margin-top: clamp(2.25rem, 5vw, 3.25rem); }
+
+/* La tercera tarjeta es lo que suman las dos de arriba: va debajo, a
+   todo el ancho, con el fondo celeste de los íconos de la marca. */
+.pilar--resultado { grid-column: 1 / -1; border-color: #0d2b69; background: #e4edfb; }
+.pilar--resultado h3 { max-width: 40rem; text-wrap: balance; }
+.pilar--resultado p { flex: none; max-width: 46rem; }
 
 .nosotros .container { display: block; text-align: center; }
 .nosotros-head { max-width: 44rem; margin-inline: auto; align-items: center; }
@@ -607,7 +616,7 @@ footer .brand-pie .brand-logo { width: auto; height: clamp(4rem, 9vw, 5.25rem); 
   .tecnologias .stack-group[aria-hidden="true"] { display: none; }
 }
 
-/* -- PORTADA: NOTA DE LA AUDITORÍA ---------------------------- */
+/* -- PORTADA: NOTA DE LA CONSULTORÍA INICIAL ------------------- */
 
 .hero-con-fondo .hero-nota {
   max-width: 34rem;
@@ -620,38 +629,85 @@ footer .brand-pie .brand-logo { width: auto; height: clamp(4rem, 9vw, 5.25rem); 
 
 /* -- PRECIOS POR GRUPO ---------------------------------------- */
 
-/* Cada grupo de servicios lleva un solo rango en UF y sus acciones;
-   los trabajos pequeños siguen en la tabla en pesos. */
+/* Cada grupo lista sus servicios con el valor "desde" a la derecha y el
+   plazo debajo del nombre; el mantenimiento va en la última tarjeta,
+   por tamaño. Los trabajos pequeños siguen en la tabla en pesos. */
 .precios-grupos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1.25rem;
   margin-top: clamp(2.5rem, 5vw, 3.5rem);
 }
+@media (min-width: 720px) { .precios-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .precios-grupos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .precio-grupo {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: .45rem;
-  padding: 1.75rem 1.5rem;
+  align-items: stretch;
+  gap: .35rem;
+  padding: 1.6rem 1.4rem 1.3rem;
   border: 1px solid #4c6ca4;
   border-radius: .5rem;
   background: rgba(255, 255, 255, .05);
   text-align: center;
 }
+.precio-grupo--mensual { border-color: #60a5fa; }
 .precio-grupo h3 { font-size: 1.15rem; letter-spacing: -.02em; }
-.precio-grupo-rango { font-size: clamp(1.5rem, 2.4vw, 1.85rem); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; color: #fff; }
-.precio-grupo-plazo { font-size: .82rem; font-weight: 600; color: #93c5fd; }
-.precio-grupo ul {
+.precio-grupo-nota { font-size: .8rem; font-weight: 600; color: #93c5fd; }
+.precio-items {
   display: grid;
-  gap: .5rem;
-  width: 100%;
-  margin-top: .75rem;
-  padding-top: 1rem;
+  margin: .7rem 0 0;
+  padding: 0;
+  list-style: none;
   border-top: 1px solid rgba(255, 255, 255, .12);
 }
-.precio-grupo li { font-size: .9rem; line-height: 1.45; color: #cbd5e1; }
+.precio-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  text-align: left;
+}
+.precio-items li:last-child { border-bottom: 0; }
+.precio-item-nombre { font-size: .9rem; font-weight: 600; line-height: 1.35; color: #fff; }
+.precio-item-detalle { grid-row: 2; margin-top: .15rem; font-size: .78rem; line-height: 1.4; color: #9fb0c9; }
+.precio-item-valor { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: .92rem; font-weight: 700; color: #fff; white-space: nowrap; }
+.precio-grupo-incluye {
+  margin-top: auto;
+  padding-top: .85rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  font-size: .8rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
 .precio-inicial-valor { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+
+/* -- LIMPIEZA DE IA ------------------------------------------- */
+
+/* Banda clara entre dos oscuras (respaldo legal y metodología), con
+   las mismas tarjetas blancas de la portada. */
+.limpieza { background: #f5f7fb; color: #102654; }
+.limpieza .section-head .lead { color: #536077; }
+.limpieza-grid { display: grid; gap: 1rem; margin-top: clamp(2.25rem, 5vw, 3.25rem); }
+@media (min-width: 900px) { .limpieza-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.limpieza-card {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding: clamp(1.4rem, 3vw, 1.9rem);
+  border: 1px solid #9fb2ce;
+  border-radius: .35rem;
+  background: #fff;
+  text-align: center;
+}
+.limpieza-card h3 { font-size: 1.2rem; letter-spacing: -.02em; color: #102654; }
+.limpieza-card p { margin: 0; font-size: .93rem; line-height: 1.62; color: #536077; }
+.limpieza-pie { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: clamp(2rem, 4vw, 2.75rem); text-align: center; }
+.limpieza-pie p { max-width: 36rem; font-size: .8rem; line-height: 1.5; color: #536077; }
+/* El botón claro de las bandas oscuras se pierde sobre este fondo: acá
+   va relleno con el azul marino de la tarjeta legal. */
+.limpieza .btn-primary { border-color: #0d2b69; background: #0d2b69; color: #fff; }
+.limpieza .btn-primary:hover { border-color: #1f559f; background: #1f559f; color: #fff; }
 
 /* -- CONDICIONES ---------------------------------------------- */
 

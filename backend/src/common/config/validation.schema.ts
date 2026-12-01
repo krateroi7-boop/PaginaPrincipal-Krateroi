@@ -33,6 +33,11 @@ export const validationSchema = Joi.object({
   // esperando una respuesta.
   GEMINI_API_KEY: Joi.string().required(),
 
+  // Clave del hash con que se reconoce a cada visitante en los límites
+  // de uso (common/limites.ts). Opcional: sin ella se usa una clave
+  // temporal y los contadores vuelven a cero en cada arranque.
+  HUELLA_SECRETO: Joi.string().min(32).allow('').optional(),
+
   // Producción: redis://... o rediss://... para la variante con TLS.
   // Se admite vacía para poder dejarla listada en el .env sin usarla.
   REDIS_URL: Joi.string()

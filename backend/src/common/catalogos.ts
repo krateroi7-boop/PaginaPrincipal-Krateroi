@@ -1,36 +1,49 @@
 /* ─────────────────────────────────────────────────────────────
    Catálogos cerrados del formulario.
 
-   Son exactamente las opciones que ofrece la solicitud por etapas del
-   frontend. Viven acá para que el DTO valide contra ellas y el
-   correo de la solicitud las use sin repetirlas: si el formulario suma
-   una opción, se agrega en un solo lugar.
+   Son las opciones que ofrece la solicitud por etapas del frontend.
+   Viven acá para que el DTO valide contra ellas: si el formulario suma
+   una opción, en el backend se agrega sólo aquí.
 
-   Lo que no calce con estas listas se descarta en silencio. No es un
-   error del visitante: es un cliente manipulado, y no tiene sentido
-   reenviarle el texto que inventó.
+   Un valor que no esté en la lista se rechaza con 400: no es un error
+   del visitante, es un cliente manipulado. Al sumar una opción,
+   desplegar primero este backend y después el sitio.
    ───────────────────────────────────────────────────────────── */
 
 export const SERVICIOS = [
   'Diagnóstico inicial',
-  'Apoyo digital y tecnológico',
-  'Auditoría de flujos digitales y tecnológicos',
-  'Protección de datos personales',
-  'Ciberseguridad legal',
-  'Auditoría legal digital',
-  'Contratos tecnológicos e IA',
-  'Desarrollo a la medida',
+  'Sitio web o tienda online',
+  'Agente de IA en WhatsApp, Telegram, Instagram o Facebook',
+  'CRM, ERP o software a medida',
+  'App especializada',
   'Automatización de procesos',
-  'Desarrollo web corporativo',
   'Bases de datos e integraciones',
-  'Servidores locales e infraestructura',
-  'Asistente o agente con IA',
+  'Servidor local o nube',
   'IA multiagente e integración',
+  'Limpieza de IA: sitio o agente existente',
+  'Consultoría digital y TI',
   'Capacitación en IA y herramientas',
-  'Documentos e información',
   'Datos, reportes y alertas',
   'Mantenimiento y acompañamiento',
+  'Protección de datos personales',
+  'Seguridad de la información (SGSI y NIST)',
+  'Consultoría legal digital',
+  'Comercio electrónico y consumidor',
+  'Contratos tecnológicos e IA',
   'Todavía no lo sé',
+  /* Opciones que el formulario ya no muestra (noviembre y diciembre de
+     2026). Se siguen aceptando para que una página abierta antes del
+     cambio no reciba un 400. Se pueden borrar cuando el sitio nuevo
+     lleve unos días en línea. */
+  'Ciberseguridad legal',
+  'Apoyo digital y tecnológico',
+  'Auditoría de flujos digitales y tecnológicos',
+  'Auditoría legal digital',
+  'Desarrollo a la medida',
+  'Desarrollo web corporativo',
+  'Servidores locales e infraestructura',
+  'Asistente o agente con IA',
+  'Documentos e información',
 ] as const;
 
 export const UBICACIONES = [
@@ -58,21 +71,7 @@ export const DOLORES = [
   'Respuestas a clientes que demoran demasiado',
   'Un proceso que solo una persona sabe hacer',
   'Planillas que crecieron más de la cuenta',
+  'Un sitio web lento, antiguo o inseguro',
+  'Un chatbot o agente de IA que responde mal',
+  'No sé si cumplo la ley de datos personales',
 ] as const;
-
-/** Deja sólo los valores de la lista, sin repetir. */
-export function soloDeLista(
-  valores: unknown,
-  lista: readonly string[],
-): string[] {
-  if (!Array.isArray(valores)) return [];
-  return [...new Set(valores.map((v) => String(v).trim()))].filter((v) =>
-    lista.includes(v),
-  );
-}
-
-/** Un valor suelto: devuelve el guion si no está en la lista. */
-export function deLista(valor: unknown, lista: readonly string[]): string {
-  const v = String(valor ?? '').trim();
-  return lista.includes(v) ? v : '-';
-}

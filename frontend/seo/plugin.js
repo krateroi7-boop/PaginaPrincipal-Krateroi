@@ -1,17 +1,22 @@
-/* Lo que necesitan los buscadores y que Vite no hace por sí solo.
+/* Lo que necesitan los buscadores y los asistentes de IA, y que Vite
+   no hace por sí solo.
 
    - Escribe la dirección pública del sitio donde el HTML dice
-     %SITE_URL% (canonical, Open Graph). Sale de SITE_URL, o del dominio
-     de producción que Vercel entrega en el build, así que al conectar
-     un dominio propio todo se mueve solo con el siguiente despliegue.
-   - Arma la tabla de precios y el catálogo en JSON-LD desde
-     seo/precios.js, para que lo que lee una persona y lo que lee Google
-     sean siempre lo mismo.
+     %SITE_URL% (canonical, Open Graph) y el título donde dice
+     %TITULO%. La dirección sale de SITE_URL, o del dominio de
+     producción que Vercel entrega en el build, así que al conectar un
+     dominio propio todo se mueve solo con el siguiente despliegue.
+   - Arma la sección de precios y las preguntas frecuentes desde
+     seo/precios.js y seo/contenido.js, y con los mismos datos el
+     JSON-LD (catálogo de servicios y FAQPage) y el llms.txt: lo que
+     lee una persona, Google o un asistente de IA es siempre lo mismo.
    - Agrega las metaetiquetas de verificación de Google Search Console
      y Bing Webmaster Tools si están en el entorno.
-   - Publica robots.txt, sitemap.xml y la clave de IndexNow en la raíz. */
+   - Publica robots.txt, sitemap.xml, llms.txt y la clave de IndexNow
+     en la raíz. */
 
-import { GRUPOS_UF, TRABAJOS_PEQUENOS } from './precios.js';
+import { GRUPOS_UF, MANTENIMIENTO, TRABAJOS_PEQUENOS } from './precios.js';
+import { NOMBRE, TITULO, DESCRIPCION, TEMAS, RESUMEN, PREGUNTAS } from './contenido.js';
 
 export const INDEXNOW_KEY = '455f056a97d3109ebe2d2590e7c07473';
 
@@ -20,8 +25,28 @@ export const PAGINAS = [
   { ruta: '/terminos', prioridad: '0.3', frecuencia: 'yearly' },
 ];
 
-const DESCRIPCION =
-  'Krateroi audita procesos digitales y riesgos legales de empresas en Chile, y desarrolla el software, las automatizaciones y la inteligencia artificial que hagan falta.';
+/* Rastreadores de buscadores con IA y de asistentes. El grupo `*` ya
+   los deja pasar; nombrarlos deja la decisión a la vista y evita que
+   una regla general futura los bloquee sin querer. Incluye los que
+   entrenan modelos (GPTBot, ClaudeBot, Google-Extended, Applebot-
+   Extended): que un modelo conozca a Krateroi es parte del objetivo. */
+const RASTREADORES_IA = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'bingbot',
+  'meta-externalagent',
+  'Amazonbot',
+  'DuckAssistBot',
+  'MistralAI-User',
+];
 
 export function direccionSitio(env = process.env) {
   const propia = env.SITE_URL?.trim();
@@ -34,29 +59,46 @@ export function direccionSitio(env = process.env) {
 const escapar = (texto) =>
   String(texto).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const miles = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/* Las respuestas de contenido.js pueden traer <a>; fuera del HTML
+   sólo queda el texto. */
+const sinEtiquetas = (html) => String(html).replace(/<[^>]+>/g, '');
 
 const uf = (n) => `${String(n).replace('.', ',')} UF`;
 
-/* "12 a 26 UF", o "Desde 3 UF" cuando el grupo no tiene tope. Que el
-   cobro es mensual lo dice la línea de plazo del mismo grupo. */
-function rangoUF(grupo) {
-  const [desde, hasta] = grupo.uf;
-  return grupo.desde || hasta === undefined ? `Desde ${uf(desde)}` : `${desde} a ${uf(hasta)}`;
+/* [1, 2] -> "1 a 2 UF"; [3] -> "Desde 3 UF" */
+const rangoUF = ([desde, hasta]) => (hasta === undefined ? `Desde ${uf(desde)}` : `${desde} a ${uf(hasta)}`);
+
+/* -- Sección de precios ---------------------------------------- */
+
+function filaServicio(nombre, detalle, valor) {
+  return `
+            <li>
+              <span class="precio-item-nombre">${escapar(nombre)}</span>
+              <span class="precio-item-detalle">${escapar(detalle)}</span>
+              <b class="precio-item-valor">${escapar(valor)}</b>
+            </li>`;
 }
 
-/* Grupos de servicios con un solo rango en UF, y los trabajos pequeños
-   en pesos con su valor individual. */
 function tablaPrecios() {
   const grupos = GRUPOS_UF.map(
     (g) => `
         <article class="precio-grupo reveal">
           <h3>${escapar(g.titulo)}</h3>
-          <p class="precio-grupo-rango">${escapar(rangoUF(g))}</p>
-          <p class="precio-grupo-plazo">${escapar(g.plazo)}</p>
-          <ul>${g.acciones.map((a) => `<li>${escapar(a)}</li>`).join('')}</ul>
+          <p class="precio-grupo-nota">${escapar(g.nota)}</p>
+          <ul class="precio-items">${g.items.map((i) => filaServicio(i.nombre, i.plazo, `Desde ${uf(i.uf)}`)).join('')}
+          </ul>
         </article>`,
   ).join('');
+
+  const m = MANTENIMIENTO;
+  const mantenimiento = `
+        <article class="precio-grupo precio-grupo--mensual reveal">
+          <h3>${escapar(m.titulo)}</h3>
+          <p class="precio-grupo-nota">${escapar(m.nota)}</p>
+          <ul class="precio-items">${m.items.map((i) => filaServicio(i.nombre, i.alcance, `${rangoUF(i.uf)} al mes`)).join('')}
+          </ul>
+          <p class="precio-grupo-incluye">${escapar(m.incluye)}</p>
+        </article>`;
 
   const filas = TRABAJOS_PEQUENOS.items
     .map(
@@ -65,16 +107,16 @@ function tablaPrecios() {
             <th scope="row">${escapar(item.nombre)}</th>
             <td class="precio-alcance">${escapar(item.alcance)}</td>
             <td class="precio-plazo">${escapar(item.plazo)}</td>
-            <td class="precio-monto"><small>Desde</small> $${miles(item.clp)}</td>
+            <td class="precio-monto"><small>Desde</small> ${uf(item.uf)}</td>
           </tr>`,
     )
     .join('');
 
   return `
-      <div class="precios-grupos">${grupos}
+      <div class="precios-grupos">${grupos}${mantenimiento}
       </div>
       <table class="precios-tabla reveal">
-        <caption>${escapar(TRABAJOS_PEQUENOS.titulo)} <span>en pesos</span></caption>
+        <caption>${escapar(TRABAJOS_PEQUENOS.titulo)} <span>en UF</span></caption>
         <thead>
           <tr><th scope="col">Servicio</th><th scope="col">Incluye</th><th scope="col">Plazo</th><th scope="col">Valor neto</th></tr>
         </thead>
@@ -83,29 +125,77 @@ function tablaPrecios() {
       </table>`;
 }
 
-function servicio(nombre, descripcion, sitio) {
-  return { '@type': 'Service', name: nombre, description: descripcion, provider: { '@id': `${sitio}/#organizacion` } };
+/* -- Preguntas frecuentes --------------------------------------- */
+
+function preguntas() {
+  return PREGUNTAS.map(
+    ({ p, r }) => `
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false">${escapar(p)}<span class="faq-sign" aria-hidden="true"></span></button>
+          <div class="faq-a"><div><p>${r}</p></div></div>
+        </div>`,
+  ).join('\n');
 }
 
-function ofertaGrupo(g, sitio) {
-  const [desde, hasta] = g.uf;
-  const precio = g.mensual
-    ? { '@type': 'UnitPriceSpecification', minPrice: desde, priceCurrency: 'CLF', unitCode: 'MON', unitText: 'mes' }
-    : { '@type': 'PriceSpecification', minPrice: desde, ...(hasta !== undefined && { maxPrice: hasta }), priceCurrency: 'CLF' };
+/* -- Datos estructurados ---------------------------------------- */
+
+function servicio(nombre, descripcion, sitio) {
+  return {
+    '@type': 'Service',
+    name: nombre,
+    description: descripcion,
+    areaServed: { '@type': 'Country', name: 'Chile' },
+    provider: { '@id': `${sitio}/#organizacion` },
+  };
+}
+
+function oferta(nombre, descripcion, precio, sitio) {
   return {
     '@type': 'Offer',
     url: `${sitio}/#precios`,
-    itemOffered: servicio(g.titulo, g.acciones.join(', '), sitio),
+    itemOffered: servicio(nombre, descripcion, sitio),
     priceSpecification: { ...precio, valueAddedTaxIncluded: false },
   };
 }
 
-function ofertaPequena(item, sitio) {
+function catalogo(sitio) {
+  const servicios = GRUPOS_UF.flatMap((g) =>
+    g.items.map((i) =>
+      oferta(i.nombre, `${g.titulo}. ${g.nota}. Plazo de referencia: ${i.plazo}.`,
+        { '@type': 'PriceSpecification', minPrice: i.uf, priceCurrency: 'CLF' }, sitio),
+    ),
+  );
+
+  const mantenimiento = MANTENIMIENTO.items.map((i) => {
+    const [desde, hasta] = i.uf;
+    return oferta(`${MANTENIMIENTO.titulo}: ${i.nombre}`, `${i.alcance}. ${MANTENIMIENTO.incluye}`, {
+      '@type': 'UnitPriceSpecification',
+      minPrice: desde,
+      ...(hasta !== undefined && { maxPrice: hasta }),
+      priceCurrency: 'CLF',
+      unitCode: 'MON',
+      unitText: 'mes',
+    }, sitio);
+  });
+
+  const pequenos = TRABAJOS_PEQUENOS.items.map((i) =>
+    oferta(i.nombre, i.alcance, { '@type': 'PriceSpecification', minPrice: i.uf, priceCurrency: 'CLF' }, sitio),
+  );
+
   return {
-    '@type': 'Offer',
-    url: `${sitio}/#precios`,
-    itemOffered: servicio(item.nombre, item.alcance, sitio),
-    priceSpecification: { '@type': 'PriceSpecification', minPrice: item.clp, priceCurrency: 'CLP', valueAddedTaxIncluded: false },
+    '@type': 'OfferCatalog',
+    name: `Servicios de ${NOMBRE}`,
+    itemListElement: [
+      {
+        '@type': 'Offer',
+        url: `${sitio}/#precios`,
+        description: 'No se paga al pedirla; su valor se cobra junto con el proyecto si el trabajo se concreta.',
+        itemOffered: servicio('Consultoría inicial', 'Primera lectura del caso, técnica y legal, y de sus prioridades.', sitio),
+      },
+      ...servicios,
+      ...mantenimiento,
+      ...pequenos,
+    ],
   };
 }
 
@@ -113,7 +203,7 @@ function datosEstructurados(sitio, env) {
   const organizacion = {
     '@type': 'Organization',
     '@id': `${sitio}/#organizacion`,
-    name: 'Krateroi',
+    name: NOMBRE,
     alternateName: 'KRATEROI',
     url: `${sitio}/`,
     logo: { '@type': 'ImageObject', url: `${sitio}/assets/images/krateroi-icon-512.png`, width: 512, height: 512 },
@@ -121,32 +211,8 @@ function datosEstructurados(sitio, env) {
     description: DESCRIPCION,
     address: { '@type': 'PostalAddress', addressRegion: 'Región Metropolitana', addressCountry: 'CL' },
     areaServed: { '@type': 'Country', name: 'Chile' },
-    knowsAbout: [
-      'Auditoría legal digital',
-      'Auditoría digital',
-      'Protección de datos personales',
-      'Ley 21.719',
-      'Ciberseguridad',
-      'Ley 21.663',
-      'Contratos tecnológicos',
-      'Desarrollo de software',
-      'Automatización de procesos',
-      'Inteligencia artificial',
-    ],
-    hasOfferCatalog: {
-      '@type': 'OfferCatalog',
-      name: 'Servicios de Krateroi',
-      itemListElement: [
-        {
-          '@type': 'Offer',
-          url: `${sitio}/#precios`,
-          description: 'No se paga al pedirla; su valor se cobra junto con el proyecto si el trabajo se concreta.',
-          itemOffered: servicio('Auditoría inicial', 'Primera lectura del caso y de sus prioridades.', sitio),
-        },
-        ...GRUPOS_UF.map((g) => ofertaGrupo(g, sitio)),
-        ...TRABAJOS_PEQUENOS.items.map((item) => ofertaPequena(item, sitio)),
-      ],
-    },
+    knowsAbout: TEMAS,
+    hasOfferCatalog: catalogo(sitio),
   };
 
   const whatsapp = (env.VITE_WHATSAPP || '').replace(/\D/g, '');
@@ -170,7 +236,7 @@ function datosEstructurados(sitio, env) {
         '@type': 'WebSite',
         '@id': `${sitio}/#sitio`,
         url: `${sitio}/`,
-        name: 'Krateroi',
+        name: NOMBRE,
         inLanguage: 'es-CL',
         publisher: { '@id': `${sitio}/#organizacion` },
       },
@@ -178,12 +244,24 @@ function datosEstructurados(sitio, env) {
         '@type': 'WebPage',
         '@id': `${sitio}/#portada`,
         url: `${sitio}/`,
-        name: 'Krateroi | Auditoría legal y auditoría digital en Chile',
+        name: TITULO,
         description: DESCRIPCION,
         inLanguage: 'es-CL',
         isPartOf: { '@id': `${sitio}/#sitio` },
         about: { '@id': `${sitio}/#organizacion` },
         primaryImageOfPage: `${sitio}/assets/images/og-krateroi.jpg`,
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${sitio}/#preguntas`,
+        url: `${sitio}/#preguntas`,
+        inLanguage: 'es-CL',
+        isPartOf: { '@id': `${sitio}/#sitio` },
+        mainEntity: PREGUNTAS.map(({ p, r }) => ({
+          '@type': 'Question',
+          name: p,
+          acceptedAnswer: { '@type': 'Answer', text: sinEtiquetas(r) },
+        })),
       },
     ],
   };
@@ -204,7 +282,20 @@ function verificaciones(env) {
     .join('\n');
 }
 
-const robots = (sitio) => `User-agent: *\nAllow: /\n\nSitemap: ${sitio}/sitemap.xml\n`;
+/* -- Archivos de la raíz ---------------------------------------- */
+
+const robots = (sitio) =>
+  [
+    '# Sitio público: buscadores y asistentes de IA pueden leerlo completo.',
+    'User-agent: *',
+    'Allow: /',
+    '',
+    ...RASTREADORES_IA.map((bot) => `User-agent: ${bot}`),
+    'Allow: /',
+    '',
+    `Sitemap: ${sitio}/sitemap.xml`,
+    '',
+  ].join('\n');
 
 function sitemap(sitio) {
   const hoy = new Date().toISOString().slice(0, 10);
@@ -219,11 +310,55 @@ function sitemap(sitio) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+/* Resumen en Markdown según la propuesta de llmstxt.org: lo que un
+   asistente necesita para responder sobre Krateroi sin leer el HTML. */
+function llms(sitio) {
+  const lineas = [
+    `# ${NOMBRE}`,
+    '',
+    `> ${DESCRIPCION}`,
+    '',
+    `Sitio: ${sitio}/ · Idioma: español (Chile).`,
+    '',
+    '## Qué hace',
+    '',
+    ...RESUMEN.map((r) => `- ${r}`),
+    '',
+    '## Precios de referencia',
+    '',
+    'Valores netos. Los montos en UF se pagan en pesos según la UF del día de emisión del documento de cobro. El valor exacto se fija por escrito en la propuesta.',
+    '',
+    '- Consultoría inicial: no se paga al pedirla; su valor se cobra junto con el proyecto si el trabajo se concreta.',
+  ];
+  for (const g of GRUPOS_UF) {
+    lineas.push('', `### ${g.titulo} (${g.nota.toLowerCase()})`, '');
+    for (const i of g.items) lineas.push(`- ${i.nombre}: desde ${uf(i.uf)}, ${i.plazo}.`);
+  }
+  lineas.push('', `### ${MANTENIMIENTO.titulo} (${MANTENIMIENTO.nota.toLowerCase()})`, '');
+  for (const i of MANTENIMIENTO.items) lineas.push(`- ${i.nombre} (${i.alcance.toLowerCase()}): ${rangoUF(i.uf).toLowerCase()} al mes.`);
+  lineas.push(`- Incluye: ${MANTENIMIENTO.incluye.toLowerCase()}`);
+  lineas.push('', `### ${TRABAJOS_PEQUENOS.titulo}`, '');
+  for (const i of TRABAJOS_PEQUENOS.items) lineas.push(`- ${i.nombre}: desde ${uf(i.uf)}, ${i.plazo}. ${i.alcance}`);
+  lineas.push('', '## Preguntas frecuentes', '');
+  for (const { p, r } of PREGUNTAS) lineas.push(`### ${p}`, '', sinEtiquetas(r), '');
+  lineas.push(
+    '## Enlaces',
+    '',
+    `- [Portada](${sitio}/): servicios, precios y preguntas frecuentes.`,
+    `- [Precios](${sitio}/#precios)`,
+    `- [Solicitud de consultoría inicial](${sitio}/#contacto)`,
+    `- [Términos y política de datos personales](${sitio}/terminos)`,
+    '',
+  );
+  return lineas.join('\n');
+}
+
 export function seo(env = process.env) {
   const sitio = direccionSitio(env);
   const archivos = {
     'robots.txt': () => robots(sitio),
     'sitemap.xml': () => sitemap(sitio),
+    'llms.txt': () => llms(sitio),
     [`${INDEXNOW_KEY}.txt`]: () => INDEXNOW_KEY,
   };
 
@@ -235,9 +370,11 @@ export function seo(env = process.env) {
       handler(html) {
         return html
           .replaceAll('%SITE_URL%', sitio)
+          .replaceAll('%TITULO%', escapar(TITULO))
           .replace('<!-- verificaciones -->', verificaciones(env))
           .replace('<!-- datos-estructurados -->', datosEstructurados(sitio, env))
-          .replace('<!-- precios -->', tablaPrecios());
+          .replace('<!-- precios -->', tablaPrecios())
+          .replace('<!-- preguntas -->', preguntas());
       },
     },
 
